@@ -1,24 +1,39 @@
-// frontend/src/components/Navbar.jsx
+// frontend/src/component/Navbar.jsx
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 
-const Navbar = () => {
+const Navbar = ({ onLogout, isAuthenticated }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [hasProfile, setHasProfile] = useState(false);
+  const [userName, setUserName] = useState('');
 
   useEffect(() => {
-    // Check if user has profile in localStorage
-    const profile = localStorage.getItem('careerCopilotProfile');
-    setHasProfile(!!profile);
-  }, [location]);
+    // Get user name from localStorage
+    const user = localStorage.getItem('user');
+    if (user) {
+      try {
+        const userData = JSON.parse(user);
+        setUserName(userData.name || userData.email?.split('@')[0] || 'User');
+      } catch (e) {
+        setUserName('User');
+      }
+    }
+  }, [isAuthenticated, location]);
 
-  const handleLogout = () => {
+const handleLogout = () => {
+  if (onLogout) {
+    onLogout();
+  } else {
+    localStorage.removeItem('authToken');
+    localStorage.removeItem('user');
     localStorage.removeItem('careerCopilotProfile');
-    setHasProfile(false);
-    navigate('/');
-  };
+  }
+  // Force page reload to update navbar
+  window.location.href = '/';
+};
+
+  console.log('Navbar render - isAuthenticated:', isAuthenticated);
 
   return (
     <nav className="bg-white border-b border-gray-200 sticky top-0 z-50">
@@ -37,26 +52,35 @@ const Navbar = () => {
             <Link to="/about" className={`text-sm ${location.pathname === '/about' ? 'text-gray-900 font-medium' : 'text-gray-600 hover:text-gray-900'}`}>
               About
             </Link>
-            {hasProfile && (
+            
+            {isAuthenticated && (
               <Link to="/dashboard" className={`text-sm ${location.pathname === '/dashboard' ? 'text-gray-900 font-medium' : 'text-gray-600 hover:text-gray-900'}`}>
                 Dashboard
               </Link>
             )}
             
-            {hasProfile ? (
-              <button
-                onClick={handleLogout}
-                className="text-sm text-gray-600 hover:text-gray-900"
-              >
-                Sign Out
-              </button>
+            {isAuthenticated ? (
+              <div className="flex items-center space-x-4">
+                <span className="text-sm text-gray-600">Welcome, {userName}</span>
+                <button
+                  onClick={handleLogout}
+                  className="text-sm text-red-600 hover:text-red-800"
+                >
+                  Sign Out
+                </button>
+              </div>
             ) : (
-              <Link
-                to="/questions"
-                className="px-4 py-2 bg-gray-900 text-white text-sm rounded-md hover:bg-gray-800 transition"
-              >
-                Get Started
-              </Link>
+              <div className="flex items-center space-x-4">
+                <Link to="/login" className="text-sm text-gray-600 hover:text-gray-900">
+                  Login
+                </Link>
+                <Link
+                  to="/register"
+                  className="px-4 py-2 bg-gray-900 text-white text-sm rounded-md hover:bg-gray-800 transition"
+                >
+                  Sign Up
+                </Link>
+              </div>
             )}
           </div>
 
@@ -86,19 +110,24 @@ const Navbar = () => {
             <Link to="/about" onClick={() => setIsMenuOpen(false)} className="block text-sm text-gray-600 hover:text-gray-900 py-2">
               About
             </Link>
-            {hasProfile && (
+            {isAuthenticated && (
               <Link to="/dashboard" onClick={() => setIsMenuOpen(false)} className="block text-sm text-gray-600 hover:text-gray-900 py-2">
                 Dashboard
               </Link>
             )}
-            {hasProfile ? (
-              <button onClick={handleLogout} className="block text-sm text-gray-600 hover:text-gray-900 py-2">
+            {isAuthenticated ? (
+              <button onClick={() => { handleLogout(); setIsMenuOpen(false); }} className="block text-sm text-red-600 hover:text-red-800 py-2 w-full text-left">
                 Sign Out
               </button>
             ) : (
-              <Link to="/questions" onClick={() => setIsMenuOpen(false)} className="block px-4 py-2 bg-gray-900 text-white text-sm rounded-md text-center">
-                Get Started
-              </Link>
+              <>
+                <Link to="/login" onClick={() => setIsMenuOpen(false)} className="block text-sm text-gray-600 hover:text-gray-900 py-2">
+                  Login
+                </Link>
+                <Link to="/register" onClick={() => setIsMenuOpen(false)} className="block px-4 py-2 bg-gray-900 text-white text-sm rounded-md text-center">
+                  Sign Up
+                </Link>
+              </>
             )}
           </div>
         )}

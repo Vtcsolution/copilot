@@ -1,7 +1,9 @@
 // frontend/src/pages/EditForm.jsx
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import api from '../services/api';
+import { profileAPI } from '../services/profileApi';
+import { skillsAPI } from '../services/skillsApi';
+import SkillsDropdown from '../components/SkillsDropdown';
 
 const EditForm = ({ profile: propProfile, onUpdate }) => {
   const navigate = useNavigate();
@@ -9,6 +11,8 @@ const EditForm = ({ profile: propProfile, onUpdate }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [skillsList, setSkillsList] = useState([]);
+  const [loadingSkills, setLoadingSkills] = useState(true);
   const [formData, setFormData] = useState({
     skills: '',
     interests: '',
@@ -16,10 +20,10 @@ const EditForm = ({ profile: propProfile, onUpdate }) => {
     experienceLevel: 'beginner'
   });
 
-  // Get profile from props or location state
   const profile = propProfile || location.state?.profile;
 
   useEffect(() => {
+    fetchSkills();
     if (profile) {
       setFormData({
         skills: profile.skills || '',
@@ -28,10 +32,23 @@ const EditForm = ({ profile: propProfile, onUpdate }) => {
         experienceLevel: profile.experienceLevel || 'beginner'
       });
     } else {
-      // No profile, redirect to form
       navigate('/questions');
     }
   }, [profile, navigate]);
+
+  const fetchSkills = async () => {
+    setLoadingSkills(true);
+    try {
+      const response = await skillsAPI.getAllSkills();
+      if (response.data.success) {
+        setSkillsList(response.data.data);
+      }
+    } catch (error) {
+      console.error('Error fetching skills:', error);
+    } finally {
+      setLoadingSkills(false);
+    }
+  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -44,7 +61,7 @@ const EditForm = ({ profile: propProfile, onUpdate }) => {
     e.preventDefault();
     
     if (!formData.skills.trim()) {
-      setError('Please enter your skills');
+      setError('Please select your skills');
       return;
     }
     if (!formData.interests.trim()) {
@@ -61,7 +78,7 @@ const EditForm = ({ profile: propProfile, onUpdate }) => {
     setSuccess('');
     
     try {
-      const response = await api.updateProfile(profile.profileId, formData);
+      const response = await profileAPI.updateProfile(profile.profileId, formData);
       
       if (response.data.success) {
         setSuccess('Profile updated successfully');
@@ -79,12 +96,12 @@ const EditForm = ({ profile: propProfile, onUpdate }) => {
         }
         
         setTimeout(() => {
-          navigate('/confirmation');
+          navigate('/results');
         }, 1500);
       }
     } catch (error) {
       console.error('Error updating profile:', error);
-      setError('Failed to update profile. Please try again.');
+      setError(error.response?.data?.message || 'Failed to update profile. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -116,19 +133,25 @@ const EditForm = ({ profile: propProfile, onUpdate }) => {
           )}
 
           <form onSubmit={handleSubmit}>
+            {/* Skills Dropdown */}
             <div className="mb-6">
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Technical Skills
               </label>
-              <input
-                type="text"
-                name="skills"
-                value={formData.skills}
-                onChange={handleChange}
-                placeholder="Python, JavaScript, Data Analysis, Project Management"
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900"
-                disabled={loading}
-              />
+              {loadingSkills ? (
+                <div className="flex items-center gap-2">
+                  <div className="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-gray-900"></div>
+                  <span className="text-sm text-gray-500">Loading skills...</span>
+                </div>
+              ) : (
+                <SkillsDropdown
+                  value={formData.skills}
+                  onChange={handleChange}
+                  placeholder="Select your skills..."
+                  disabled={loading}
+                  skillsList={skillsList}
+                />
+              )}
             </div>
 
             <div className="mb-6">
@@ -141,7 +164,7 @@ const EditForm = ({ profile: propProfile, onUpdate }) => {
                 value={formData.interests}
                 onChange={handleChange}
                 placeholder="Web development, Data science, Product management"
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-900"
                 disabled={loading}
               />
             </div>
@@ -156,7 +179,7 @@ const EditForm = ({ profile: propProfile, onUpdate }) => {
                 value={formData.goalJob}
                 onChange={handleChange}
                 placeholder="Full Stack Developer, Data Scientist, Product Manager"
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-900"
                 disabled={loading}
               />
             </div>
@@ -169,7 +192,7 @@ const EditForm = ({ profile: propProfile, onUpdate }) => {
                 name="experienceLevel"
                 value={formData.experienceLevel}
                 onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900 bg-white"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-900 bg-white"
                 disabled={loading}
               >
                 <option value="beginner">Beginner (0-1 years)</option>
@@ -181,7 +204,7 @@ const EditForm = ({ profile: propProfile, onUpdate }) => {
             <div className="flex gap-4">
               <button 
                 type="button"
-                onClick={() => navigate('/confirmation')}
+                onClick={() => navigate('/results')}
                 className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 transition"
                 disabled={loading}
               >

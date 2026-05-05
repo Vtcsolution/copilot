@@ -1,7 +1,7 @@
 // frontend/src/pages/Confirmation.jsx
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import api from '../services/api';
+import { profileAPI } from '../services/api';
 
 const Confirmation = ({ userProfile }) => {
   const navigate = useNavigate();
@@ -11,15 +11,12 @@ const Confirmation = ({ userProfile }) => {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   useEffect(() => {
-    // First check if userProfile was passed from parent
     if (userProfile && userProfile.profileId) {
       setProfile(userProfile);
     } else {
-      // Try to load from localStorage
       const savedProfile = localStorage.getItem('careerCopilotProfile');
       if (savedProfile) {
-        const parsedProfile = JSON.parse(savedProfile);
-        setProfile(parsedProfile);
+        setProfile(JSON.parse(savedProfile));
       }
     }
   }, [userProfile]);
@@ -38,7 +35,7 @@ const Confirmation = ({ userProfile }) => {
     
     setDeleting(true);
     try {
-      await api.deleteProfile(profile.profileId);
+      await profileAPI.deleteProfile(profile.profileId);
       localStorage.removeItem('careerCopilotProfile');
       alert('Profile deleted successfully');
       navigate('/');
@@ -51,15 +48,13 @@ const Confirmation = ({ userProfile }) => {
     }
   };
 
-  // frontend/src/pages/Confirmation.jsx - Corrected handleContinue
-const handleContinue = () => {
-  alert('Milestone 2 Features:\n\n' +
-    '✓ Career matching based on your skills\n' +
-    '✓ Skill gap analysis (missing skills)\n' +
-    '✓ Basic results page');
-};
+  const handleContinue = () => {
+    alert('Milestone 2 Features:\n\n' +
+      '✓ Career matching based on your skills\n' +
+      '✓ Skill gap analysis (missing skills)\n' +
+      '✓ Basic results page');
+  };
 
-  // Show loading state while checking for profile
   if (!profile && !userProfile) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center py-12">
@@ -72,7 +67,6 @@ const handleContinue = () => {
     );
   }
 
-  // Show error if no profile found
   if (!profile) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center py-12">
@@ -129,13 +123,6 @@ const handleContinue = () => {
                   <span className="text-gray-500 text-sm font-mono">{profile.profileId}</span>
                 </div>
               )}
-              
-              {profile.createdAt && (
-                <div className="flex justify-between py-2">
-                  <span className="text-gray-600">Created</span>
-                  <span className="text-gray-500 text-sm">{new Date(profile.createdAt).toLocaleString()}</span>
-                </div>
-              )}
             </div>
           </div>
 
@@ -166,13 +153,12 @@ const handleContinue = () => {
         </div>
       </div>
 
-      {/* Delete Confirmation Modal */}
       {showDeleteConfirm && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
             <h3 className="text-lg font-medium text-gray-900 mb-2">Confirm Deletion</h3>
             <p className="text-gray-600 mb-6">
-              Are you sure you want to delete your profile? This action cannot be undone, and all your career data will be permanently removed.
+              Are you sure you want to delete your profile? This action cannot be undone.
             </p>
             <div className="flex gap-3 justify-end">
               <button
