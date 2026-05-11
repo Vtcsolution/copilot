@@ -75,6 +75,7 @@ export const adminAPI = {
   
   // Delete career
   deleteCareer: (id) => adminApi.delete(`/careers/${id}`),
+  autoFetchCareerData: (title) => adminApi.post('/auto-fetch-career', { title }),
   
   // Toggle career active/inactive status
   toggleCareerStatus: (id) => adminApi.patch(`/careers/${id}/toggle`),

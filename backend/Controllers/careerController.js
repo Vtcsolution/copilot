@@ -20,7 +20,33 @@ const calculateMatchPercentage = (userSkills, requiredSkills) => {
   
   return Math.round((matchedCount / requiredSkillsArray.length) * 100);
 };
-
+const suggestCareersFromSkills = async (req, res) => {
+  try {
+    const { skills, experienceLevel } = req.body;
+    
+    if (!skills) {
+      return res.status(400).json({
+        success: false,
+        message: 'Skills are required'
+      });
+    }
+    
+    const { fetchCareerSuggestions } = require('../services/geminiService');
+    const suggestions = await fetchCareerSuggestions(skills, experienceLevel);
+    
+    res.status(200).json({
+      success: true,
+      data: suggestions
+    });
+  } catch (error) {
+    console.error('Error suggesting careers:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to suggest careers',
+      error: error.message
+    });
+  }
+};
 // Get missing skills for a career
 const getMissingSkills = (userSkills, requiredSkills) => {
   if (!userSkills) return requiredSkills;
@@ -268,6 +294,7 @@ module.exports = {
   getAllSkills,
   getAllInterests,
   getAllGoalJobs,
+  suggestCareersFromSkills,
   calculateMatchPercentage,
   getMissingSkills
 };

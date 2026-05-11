@@ -1,6 +1,7 @@
 // backend/controllers/adminController.js
 const Career = require('../models/Career');
 const UserProfile = require('../models/UserProfile');
+const { fetchCareerData } = require('../services/geminiService');
 
 // ============ HELPER FUNCTIONS ============
 
@@ -50,10 +51,10 @@ const getMissingSkills = (userSkills, requiredSkills) => {
 
 // ============ CAREER MANAGEMENT ============
 
-// Create new career
+// Create new career with auto-fetch from Gemini
 const createCareer = async (req, res) => {
   try {
-    const {
+    let {
       title,
       description,
       requiredSkills,
@@ -65,10 +66,10 @@ const createCareer = async (req, res) => {
     } = req.body;
     
     // Validate required fields
-    if (!title || !description || !requiredSkills || !experienceLevels || !averageSalary || !growthRate) {
+    if (!title) {
       return res.status(400).json({
         success: false,
-        message: 'All required fields must be provided'
+        message: 'Career title is required'
       });
     }
     
@@ -81,25 +82,78 @@ const createCareer = async (req, res) => {
       });
     }
     
+    // Auto-fetch from Gemini if data missing
+   // backend/controllers/adminController.js - Update createCareer function
+
+// Auto-fetch from Gemini - NO MOCK DATA
+if (!averageSalary || !requiredSkills || requiredSkills.length === 0) {
+  console.log(`🤖 Auto-fetching data from Gemini API for: ${title}`);
+  
+  try {
+    const liveData = await fetchCareerData(title);
+    
+    if (!averageSalary) averageSalary = liveData.salaryRange;
+    if (!growthRate) growthRate = liveData.growthRate;
+    if (!requiredSkills || requiredSkills.length === 0) requiredSkills = liveData.requiredSkills;
+    if (!commonRoles || commonRoles.length === 0) commonRoles = liveData.commonRoles;
+    if (!description) {
+      description = `${title} - ${liveData.industryTrends || 'A growing career field.'}`;
+    }
+    
+    console.log(`✅ Gemini API data received for: ${title}`);
+    
+  } catch (error) {
+    console.error(`❌ Gemini API failed for ${title}:`, error.message);
+    // Return error to frontend - don't use mock data
+    return res.status(500).json({
+      success: false,
+      message: `Failed to fetch career data from Gemini API: ${error.message}`
+    });
+  }
+}
+    
+    // Set defaults if still missing
+    if (!experienceLevels || experienceLevels.length === 0) {
+      experienceLevels = ["beginner", "intermediate"];
+    }
+    if (!description) {
+      description = `A career as a ${title} with growing opportunities in the industry.`;
+    }
+    if (!requiredSkills || requiredSkills.length === 0) {
+      requiredSkills = ["Communication", "Teamwork", "Problem Solving"];
+    }
+    if (!interests || interests.length === 0) {
+      interests = ["Professional", "Career Development"];
+    }
+    if (!averageSalary) averageSalary = "$50,000 - $80,000";
+    if (!growthRate) growthRate = "12%";
+    if (!commonRoles || commonRoles.length === 0) {
+      commonRoles = [`${title}`, `Senior ${title}`];
+    }
+    
     const career = new Career({
       title,
       description,
       requiredSkills,
-      interests: interests || [],
+      interests,
       experienceLevels,
       averageSalary,
       growthRate,
-      commonRoles: commonRoles || [],
-      createdBy: 'admin'
+      commonRoles,
+      createdBy: 'admin',
+      isActive: true,
+      lastDataUpdate: new Date()
     });
     
     await career.save();
     
     res.status(201).json({
       success: true,
-      message: 'Career created successfully',
-      data: career
+      message: 'Career created successfully with AI-powered data',
+      data: career,
+      aiGenerated: !req.body.averageSalary || !req.body.requiredSkills
     });
+    
   } catch (error) {
     console.error('Error creating career:', error);
     res.status(500).json({
@@ -144,9 +198,6 @@ const updateCareer = async (req, res) => {
   }
 };
 
-
-// backend/controllers/adminController.js - Add this function
-
 // Get single career by ID (admin)
 const getCareerById = async (req, res) => {
   try {
@@ -173,10 +224,6 @@ const getCareerById = async (req, res) => {
     });
   }
 };
-
-
-          // ← ADD THIS
-  
 
 // Delete career
 const deleteCareer = async (req, res) => {
@@ -301,6 +348,44 @@ const bulkImportCareers = async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Failed to import careers',
+      error: error.message
+    });
+  }
+};
+
+// Refresh career data from Gemini API
+const refreshCareerData = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const career = await Career.findById(id);
+    
+    if (!career) {
+      return res.status(404).json({
+        success: false,
+        message: 'Career not found'
+      });
+    }
+    
+    const liveData = await fetchCareerData(career.title);
+    
+    career.averageSalary = liveData.salaryRange;
+    career.growthRate = liveData.growthRate;
+    career.requiredSkills = liveData.requiredSkills;
+    career.commonRoles = liveData.commonRoles;
+    career.lastDataUpdate = new Date();
+    
+    await career.save();
+    
+    res.status(200).json({
+      success: true,
+      message: 'Career data refreshed from live sources',
+      data: career
+    });
+  } catch (error) {
+    console.error('Error refreshing career data:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to refresh career data',
       error: error.message
     });
   }
@@ -501,12 +586,13 @@ module.exports = {
   deleteCareer,
   toggleCareerStatus,
   getAllCareersAdmin,
+  getCareerById,
   bulkImportCareers,
+  refreshCareerData,
   // User management
   getAllUsers,
   getUserById,
   updateUser,
-  getCareerById,
   deleteUser,
   getUserRecommendations,
   // Dashboard

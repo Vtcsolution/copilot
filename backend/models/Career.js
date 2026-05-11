@@ -28,6 +28,7 @@ const careerSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
+  
   growthRate: {
     type: String,
     required: true,
@@ -43,8 +44,11 @@ const careerSchema = new mongoose.Schema({
     type: String,
     default: 'system',
   },
-}, {
-  timestamps: true,
-});
+  
+ lastDataUpdate: {
+    type: Date,
+    default: Date.now
+  }
+}, { timestamps: true });
 
 module.exports = mongoose.model('Career', careerSchema);

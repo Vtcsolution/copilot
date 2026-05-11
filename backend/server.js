@@ -3,13 +3,22 @@ const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
 const connectDB = require('./config/database');
-const profileRoutes = require('./routes/profileRoutes');
-const careerRoutes = require('./routes/careerRoutes');
-const adminRoutes = require('./routes/adminRoutes');
+const profileRoutes = require('./Routes/profileRoutes');
+const careerRoutes = require('./Routes/careerRoutes');
+const adminRoutes = require('./Routes/adminRoutes');
 const errorHandler = require('./middleware/errorHandler');
-const authRoutes = require('./routes/authRoutes');
+const authRoutes = require('./Routes/authRoutes');
 
+// Load environment variables
 dotenv.config();
+
+// Debug: Check if API key is loaded
+console.log('=== Environment Check ===');
+console.log('PORT:', process.env.PORT || 3000);
+console.log('GEMINI_API_KEY exists:', !!process.env.GEMINI_API_KEY);
+console.log('========================');
+
+// Connect to database
 connectDB();
 
 const app = express();

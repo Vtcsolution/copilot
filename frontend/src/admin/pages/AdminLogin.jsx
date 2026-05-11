@@ -9,7 +9,6 @@ const AdminLogin = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Check if already logged in
   useEffect(() => {
     if (adminAPI.isAuthenticated()) {
       navigate('/admin/dashboard');
@@ -32,12 +31,14 @@ const AdminLogin = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-      <div className="bg-white rounded-lg shadow-lg p-8 max-w-md w-full">
-        <div className="text-center mb-8">
-          <div className="text-4xl mb-3">🔐</div>
-          <h1 className="text-2xl font-bold text-gray-900">Admin Login</h1>
-          <p className="text-gray-600 mt-2">Enter your admin key to access the panel</p>
+    <div className="min-h-screen bg-gray-100 flex items-center justify-center px-4 py-8">
+      <div className="bg-white rounded-lg shadow-lg p-6 sm:p-8 max-w-md w-full">
+        <div className="text-center mb-6 sm:mb-8">
+          <div className="w-12 h-12 bg-gray-900 rounded-full flex items-center justify-center mx-auto mb-3">
+            <span className="text-white font-bold text-xl">AD</span>
+          </div>
+          <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Admin Login</h1>
+          <p className="text-sm text-gray-600 mt-2">Enter your admin key to access the panel</p>
         </div>
         
         {error && (
@@ -56,36 +57,24 @@ const AdminLogin = () => {
               value={adminKey}
               onChange={(e) => setAdminKey(e.target.value)}
               placeholder="Enter admin key"
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900"
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-gray-900 text-sm"
               required
               autoFocus
             />
-            <p className="text-xs text-gray-500 mt-1">Default key: <strong>admin123</strong></p>
+            <p className="text-xs text-gray-500 mt-1">Default key: <strong className="font-mono">admin123</strong></p>
           </div>
           
           <button
             type="submit"
             disabled={loading}
-            className="w-full px-4 py-2 bg-gray-900 text-white rounded-md hover:bg-gray-800 transition disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full px-4 py-2 bg-gray-900 text-white rounded-md hover:bg-gray-800 transition disabled:opacity-50 text-sm font-medium"
           >
-            {loading ? (
-              <span className="flex items-center justify-center gap-2">
-                <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-                Logging in...
-              </span>
-            ) : (
-              'Login'
-            )}
+            {loading ? 'Logging in...' : 'Login'}
           </button>
         </form>
         
         <div className="mt-6 text-center">
-          <p className="text-xs text-gray-500">
-            Demo credentials: <strong>admin123</strong>
-          </p>
+          <p className="text-xs text-gray-500">Demo credentials: <strong className="font-mono">admin123</strong></p>
         </div>
       </div>
     </div>
